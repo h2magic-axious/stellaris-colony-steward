@@ -12,3 +12,4 @@
 *.log
 .env*
 __pycache__/
+!tests/fixtures/colony-2255-05-30.sav
