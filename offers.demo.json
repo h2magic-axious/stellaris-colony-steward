@@ -1,0 +1,38 @@
+[
+  {
+    "planet_id": "1",
+    "action": "build_district",
+    "target": "district_mining",
+    "cost": {
+      "minerals": 500
+    },
+    "legal": true
+  },
+  {
+    "planet_id": "2",
+    "action": "build_district",
+    "target": "district_mining",
+    "cost": {
+      "minerals": 500
+    },
+    "legal": true
+  },
+  {
+    "planet_id": "3",
+    "action": "build_district",
+    "target": "district_mining",
+    "cost": {
+      "minerals": 500
+    },
+    "legal": true
+  },
+  {
+    "planet_id": "4",
+    "action": "build_district",
+    "target": "district_mining",
+    "cost": {
+      "minerals": 500
+    },
+    "legal": true
+  }
+]

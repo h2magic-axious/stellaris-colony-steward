@@ -1,0 +1,134 @@
+{
+  "date": "2300.01.01",
+  "country": "0",
+  "save_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "stockpile": {
+    "minerals": "5700",
+    "energy": "8000",
+    "alloys": "3000",
+    "food": "5000",
+    "consumer_goods": "800"
+  },
+  "colonies": [
+    {
+      "colony_id": "101",
+      "planet_id": "1",
+      "name": "Demo-1",
+      "controlled": true,
+      "automation": "no",
+      "districts": [
+        {
+          "type": "district_city",
+          "level": "3",
+          "zones": [
+            "zone_default",
+            null
+          ]
+        }
+      ],
+      "buildings": [
+        "building_capital"
+      ],
+      "queue": [],
+      "final_designation": "col_mining",
+      "num_pops": "2500",
+      "free_housing": "250",
+      "free_amenities": "120",
+      "stability": "60",
+      "crime": "0"
+    },
+    {
+      "colony_id": "102",
+      "planet_id": "2",
+      "name": "Demo-2",
+      "controlled": true,
+      "automation": "no",
+      "districts": [
+        {
+          "type": "district_city",
+          "level": "3",
+          "zones": [
+            "zone_default",
+            null
+          ]
+        }
+      ],
+      "buildings": [
+        "building_capital"
+      ],
+      "queue": [
+        {
+          "id": "801",
+          "progress": "20",
+          "required": "360",
+          "order": [
+            "buildable_planet_upgrade_building"
+          ],
+          "targets": [
+            "building_heritage_site"
+          ]
+        }
+      ],
+      "final_designation": "col_mining",
+      "num_pops": "2500",
+      "free_housing": "250",
+      "free_amenities": "120",
+      "stability": "60",
+      "crime": "0"
+    },
+    {
+      "colony_id": "103",
+      "planet_id": "3",
+      "name": "Demo-3",
+      "controlled": false,
+      "automation": "no",
+      "districts": [
+        {
+          "type": "district_city",
+          "level": "3",
+          "zones": [
+            "zone_default",
+            null
+          ]
+        }
+      ],
+      "buildings": [
+        "building_capital"
+      ],
+      "queue": [],
+      "final_designation": "col_mining",
+      "num_pops": "2500",
+      "free_housing": "250",
+      "free_amenities": "120",
+      "stability": "60",
+      "crime": "0"
+    },
+    {
+      "colony_id": "104",
+      "planet_id": "4",
+      "name": "Demo-4",
+      "controlled": true,
+      "automation": "no",
+      "districts": [
+        {
+          "type": "district_city",
+          "level": "3",
+          "zones": [
+            "zone_default",
+            null
+          ]
+        }
+      ],
+      "buildings": [
+        "building_capital"
+      ],
+      "queue": [],
+      "final_designation": "col_mining",
+      "num_pops": "2500",
+      "free_housing": "250",
+      "free_amenities": "120",
+      "stability": "60",
+      "crime": "0"
+    }
+  ]
+}

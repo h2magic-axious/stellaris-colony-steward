@@ -1,0 +1,15 @@
+{
+  "mode": "dry_run",
+  "reserve_minerals": 5000,
+  "managed_planet_ids": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ],
+  "goals": {
+    "col_mining": "minerals"
+  },
+  "max_per_planet": 1,
+  "allow_demolition": false
+}

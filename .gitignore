@@ -1,0 +1,14 @@
+*
+!.gitignore
+!README.md
+!LICENSE
+!*.py
+!*.demo.json
+!tests/
+!tests/**
+!docs/
+!docs/**/*.md
+*.sav
+*.log
+.env*
+__pycache__/
