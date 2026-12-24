@@ -1,67 +1,108 @@
 # Stellaris Colony Steward · 群星殖民地管家
 
-**给接手的 Claude 或开发者** 请先用仓库内的合成样例实现离线规划器和测试，再调查正常建设订单的提交渠道。请直接交付可运行代码、测试结果和未验证清单。没有游戏环境也能完成第一步。
+从《群星》单人存档中读取帝国库存、殖民地状态和建设队列，输出可供程序或 AI 助手分析的 JSON。**当前版本只读**，不会改写存档、操作游戏或提交建设订单。
 
-玩家用自然语言指定每颗星球的发展目标、预算和禁区。管家只管理受托殖民地，尊重玩家手动订单，按正常规则付费施工。目标环境为 Windows 单人版 Stellaris 4.6.2，有 MOD。当前仓库只有只读解析器与测试输入，尚无自动下单能力。
+项目的长期目标是让玩家用自然语言指定发展方向和资源底线。例如，“首都优先科研，矿业星补矿，保留 5000 矿物，已有订单的星球先等一等”。管家先解释每项建议，再由经过验证的执行接口按游戏规则付费施工。
 
-## 真实存档回归测试
+[快速开始](#快速开始) · [读取自己的存档](#读取自己的存档) · [开发任务](#开发任务) · [MIT 许可证](LICENSE)
 
-[下载 2255.05.30 测试存档](tests/fixtures/colony-2255-05-30.sav) · [查看回归测试](tests/test_save.py)
+## 快速开始
 
-这是 Stellaris 4.6.2 单人非铁人对局的完整副本。已替换玩家名、战役 UUID 和自定义帝国名。原型解析结果与原档逐字段一致，文件哈希除外。存档包含游戏进度和 13 个 MOD 的名称，不含 MOD 文件。仓库根目录下执行以下命令即可离线验证，无需安装游戏。
+使用 Git 和 Python 3。解析器仅依赖标准库，已在 Windows 和 Python 3.15.3 上测试。运行仓库样例无需安装游戏、MOD 或配置模型密钥。
 
-    python colonies.py tests/fixtures/colony-2255-05-30.sav
-    python -m unittest discover -s tests -v
+```sh
+git clone https://github.com/h2magic-axious/stellaris-colony-steward.git
+cd stellaris-colony-steward
+python -m unittest discover -s tests -v
+python colonies.py tests/fixtures/colony-2255-05-30.sav
+```
 
-预期矿物为 11800，六颗殖民地均由玩家控制，自动化关闭，每颗已有一项建筑升级。按默认保护队列策略，管家应新增 **零项** 订单。另用下节合成样例验证空队列时可以提出建议。
+第一条 Python 命令运行[回归测试](tests/test_save.py)，成功时显示 `OK`。第二条打印完整 JSON。下面的代码可在仓库根目录运行，用来快速核对结果。
 
-测试副本用于解析和规划回归。尚未验证脱敏后能否在游戏中完整载入。若要实机测试，请另建存档目录并匹配原有 DLC 与 MOD 环境，尤其注意本地整合包差异。不要覆盖正式对局。
+```python
+from pathlib import Path
+from colonies import snapshot
 
-## 第一个开发任务
+state = snapshot(Path("tests/fixtures/colony-2255-05-30.sav"))
+worlds = state["colonies"]
+print(state["date"], state["stockpile"]["minerals"])
+print(len(worlds), sum(len(c["queue"]) for c in worlds))
+```
 
-用 Python 标准库实现 planner.py，支持以下命令。输入与输出均为 UTF-8 JSON，测试用 unittest。请保持样例可复现，无需联网或模型密钥。
+```text
+2255.05.30 11800
+6 6
+```
 
-    python planner.py snapshot.demo.json policy.demo.json offers.demo.json
-    python -m unittest discover -s tests -v
+[下载测试存档](https://github.com/h2magic-axious/stellaris-colony-steward/raw/refs/heads/main/tests/fixtures/colony-2255-05-30.sav) · [查看解析器](colonies.py)
 
-输入分别为存档快照、玩家授权策略、候选订单。候选的价格与合法性仅为模拟值，真实解析器还不能提供这些事实。输出包含 proposals、skipped、remaining 和每条决定的理由。先按星球数字 ID 升序处理同优先级候选。所有 ID 保留字符串，资源用 Decimal，禁止浮点取整后突破预算。
+这份 4.6.2 单人非铁人存档已替换玩家名、战役 UUID 和自定义帝国名。六颗殖民地都由玩家控制，原版自动化关闭，每颗各有一项建筑升级。未来的规划器应保留这六项订单，新增 **零项**。现有测试只验证读取结果。
 
-| 模拟星球 | 预期结果 |
-|---|---|
-| 1 | 建议一个采矿区划，预留 500 矿物 |
-| 2 | 已有订单，保持原队列 |
-| 3 | 玩家未控制，跳过 |
-| 4 | 共享预算剩 5200，再花 500 会低于 5000，跳过 |
+存档记录了 13 个 MOD 的名称，仓库不含 MOD 文件。脱敏后的副本已通过离线解析，尚未验证能否在游戏中完整载入。实机测试请另建存档目录，并匹配 DLC 和 MOD 环境。
 
-本例最终应只有一条建议，真实支出为零。5000 是样例参数。增加测试覆盖恰好达到储备线、缺失价格、跨资源不足、未授权星球、自动化已开启、重复候选、过期快照、不同存档复用 ID 和非法输入。信息不足时给出缺失原因，不猜测可建性。离线回放允许历史快照，正式执行必须重读状态。
+## 读取自己的存档
 
-## 已有读取接口
+将下面的路径换成已保存完毕的本地单人存档路径。Windows 常见位置为文档目录下的 `Paradox Interactive\Stellaris\save games`。
 
-    python colonies.py "path/to/single-player.sav"
+```sh
+python colonies.py "path/to/single-player.sav"
+```
 
-也可调用 colonies.snapshot(Path(...))。原型曾在两份本地 4.6.2 单人存档上读取成功，其中一份有六颗殖民地，每颗各有一项升级。公开版移除了私人名称映射，返回本地化键。所有 demo 文件均为虚构数据，不含存档。
+| JSON 字段 | 含义与使用提示 |
+| --- | --- |
+| `date`、`country`、`save_sha256` | 保存日期、玩家国家 ID 和文件摘要。重新保存后摘要可能改变，不能作为长期战役标识。 |
+| `stockpile` | 矿物、能量币、食物、合金和消费品库存。数值通常是字符串。 |
+| `colonies[].planet_id`、`colony_id` | 行星和殖民地各有一套 ID。策略白名单使用行星 ID。 |
+| `controlled`、`automation`、`final_designation` | 玩家是否控制、原版自动化开关和星球定位。自动化使用字符串 `"yes"` 或 `"no"`。 |
+| `districts`、`buildings`、`queue` | 区划和特化区域、建筑缓存、建设订单及进度。名称可能是游戏本地化键。 |
+| `num_pops`、`free_housing`、`free_amenities`、`stability`、`crime` | 人口、剩余住房、富余舒适度、稳定度和犯罪率。保留游戏内部单位，缺失值不能当作零。 |
 
-- 从 player.country 找到国家。该版本样本中 owned_planets 列出的是殖民地 ID，先读 colony.carrier.reference 得到行星 ID，再核对行星的 colony、owner 和 controller。不能把两类 ID 混用。
-- 通过 planet.build_queue 找 construction.queue_mgr.queues，再经 item_mgr.items 读取订单并核对关联。读取了区划、区域、建筑缓存、人口、住房、舒适度、稳定度、犯罪率、定位和部分库存。数值多数为字符串，沿用游戏内部单位。
-- 现有解析器依赖换行和缩进，限定单玩家、行星载体与版本。空字段不等于零。需验证空队列、特殊殖民地、部分写入、异常 ZIP 与 MOD 扩展。只读可信本地存档，切勿上传私人存档。每次快照的 SHA256 代表文件版本，不能当作跨日期的战役 ID。
-- 缺口包括真实可建列表、科技、区划上限、槽位限制、实际折扣、维护费、月收支和岗位缺口。存档只反映保存时刻。只靠自动存档无法承诺逐月实时控制。
+**适用范围**　目前只验证了 Stellaris 4.6.2 的单人行星殖民地。解析器依赖存档的文本结构和缩进，其他版本、特殊载体或写入未完成的文件可能解析失败。只读取可信的本地存档。快照只反映保存时刻，无法确认实时价格、科技前置条件、槽位、岗位缺口或月度收支。
 
-## 系统分工与执行边界
+<details>
+<summary>开发者参考 · 从国家追踪到建设订单</summary>
 
-1. Agent 把自然语言转为可审阅策略。示例为“首都优先科研，矿业星补矿，保留 5000 矿物，不拆楼”。把用途映射和星球白名单分开。默认只预览，未授权星球不接管。
-2. 独立进程在新快照出现时计算。未来有实时事件来源后再按游戏月处理受托星球。禁止逐帧调用模型。中断、换档、读档倒退或状态过期时暂停执行并重新核对授权。
-3. 规划器对全帝国统一预留预算，每星最多一项。尊重人工队列，默认不拆、不替换、不取消、不改定位。若与原版自动化冲突则跳过。保留决策日志并提供停止开关。
-4. 建议先暴露只读 MCP 工具 get_colonies、preview_plan、explain_skip。后续执行端仅接受白名单内的结构化订单。以战役、星球、动作、目标、计划版本去重。提交前复核资源与队列，提交后核验游戏回执。超时先查单，避免盲目重试。
+从 `player.country` 找到国家。在测试样本中，`owned_planets` 列出殖民地 ID。使用 `colony.carrier.reference` 找到行星，再核对 `colony`、`owner` 和 `controller`。通过 `planet.build_queue` 定位 `construction.queue_mgr.queues`，再从 `item_mgr.items` 读取订单并验证归属。
 
-## 第二个开发任务 · 查清后台建设通道
+</details>
 
-请分别报告“能读到”“能提出建议”“能写进正常施工队列”的证据，注明游戏版本和复现步骤。
+## 开发任务
 
-- 检查游戏目录 common/colony_automation/00_research_automation.txt、common/colony_automation_categories/00_categories.txt。原版可配置 available、prio_districts、prio_zones 和 buildings。先在独立测试 MOD 验证能否仅针对授权行星改变优先级，并让原版自动化施工。静态规则无法证明外部 Agent 能实时发单。
-- 查阅用户目录 logs/script_documentation/effects.log 和 triggers.log。add_building、add_district 直接改变状态，不能用作正常排队的验收证据。当前没有验证到可从外部进程实时提交行星订单的接口。
-- [已有 MCP 项目](https://github.com/megidragon/stellaris-mcp-interface) 可参考存档、日志与命令文件设计。其说明要求手工运行控制台命令。请核对当前实现。[性能研究项目](https://github.com/nsYW/Stellaris-Perf-Accelerator) 可作为引擎背景资料，未确认提供建设接口。
-- 只用隔离副本做实机试验。证明后台无需按键、资源正常扣除、订单可见、施工需要时间、完工只发生一次，且未触碰其他国家和人工队列。录下前后状态与日志。没有证据时保持 dry_run，列出阻塞点和下一项最小实验。
+### 1. 实现离线规划器
 
-## 回交方式
+**待实现** · 仓库尚无 `planner.py`。以下是目标接口，开发者可以直接使用三份合成数据编写测试。
 
-请用独立分支提交 PR。第一份 PR 放规划器、单测、运行示例。第二份放执行渠道验证记录，区分实测与推测。提供离线测试命令和结果，附上大存档的解析与规划耗时。除已审核的测试副本外，请勿提交游戏文件、第三方 MOD、私人存档、真实快照、凭据或机器路径。既有性能补丁独立维护，不要将其基准成绩归入管家。
+```sh
+python planner.py snapshot.demo.json policy.demo.json offers.demo.json
+```
+
+输入为[模拟快照](snapshot.demo.json)、[授权策略](policy.demo.json)和[候选订单](offers.demo.json)。价格与可建性均为模拟值。输出 UTF-8 JSON，包含 `proposals`、`skipped`、`remaining` 和每项决定的理由。保留字符串 ID，同优先级按行星 ID 的数值升序处理。用 `Decimal` 在整个帝国范围预留预算。
+
+| 模拟行星 | 预期决定 |
+| --- | --- |
+| 1 | 建议一个采矿区划，预留 500 矿物。 |
+| 2 | 已有订单，保留队列。 |
+| 3 | 不受玩家控制，跳过。 |
+| 4 | 预留后只剩 5200，再花 500 会低于 5000 的储备线，跳过。 |
+
+验收时应只有一条建议，剩余预算为 5200 矿物，实际支出为零。补充测试覆盖恰好达到储备线、缺失价格、跨资源不足、未授权行星、已有自动化、重复订单、过期快照、跨战役 ID 重用及非法输入。信息不足时说明原因并跳过。
+
+### 2. 验证后台建设通道
+
+先在隔离副本里确认能否让指定星球按正常规则排队施工。分别记录状态读取、建议生成和订单提交的证据。
+
+- **原版自动化**　检查 `common/colony_automation/00_research_automation.txt` 和 `common/colony_automation_categories/00_categories.txt`。验证 `available`、`prio_districts`、`prio_zones` 和 `buildings` 能否只影响受托行星。
+- **脚本能力**　查阅游戏用户目录的 `logs/script_documentation/effects.log` 和 `triggers.log`。直接调用 `add_building` 或 `add_district` 无法证明订单经过了扣费和施工。
+- **验收条件**　后台无需按键、资源正常扣除、队列可见、施工耗时、完工一次，其他国家和人工订单保持不变。记录版本、复现步骤、前后状态和日志。未验证前保持 `dry_run`。
+
+参考项目包括 [Stellaris MCP Interface](https://github.com/megidragon/stellaris-mcp-interface) 和 [Stellaris Perf Accelerator](https://github.com/nsYW/Stellaris-Perf-Accelerator)。尚未确认它们提供可直接复用的后台建设接口。
+
+### 3. 接入 AI 管家
+
+- 将自然语言转为可审阅的目标、行星白名单和预算。默认只预览，每星最多建议一项，不拆楼、不取消订单、不改定位。
+- 独立进程收到新快照后计算，避免逐帧调用模型。优先提供只读 MCP 工具 `get_colonies`、`preview_plan` 和 `explain_skip`。
+- 换档、时间倒退或状态过期时暂停。提交前重新检查权限、价格与队列，按战役、行星、动作、目标和计划版本去重。超时先查单，提供决策日志和停止开关。
+
+## 参与开发
+
+请从 `main` 创建独立分支，规划器和实机验证分别提交 Pull Request。附上测试命令、结果、耗时和未验证事项。请勿上传私人存档、真实快照、凭据、本机路径、游戏文件或第三方 MOD。性能补丁独立维护，其基准成绩不代表管家的性能。
