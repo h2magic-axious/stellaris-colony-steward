@@ -11,5 +11,6 @@
     "col_mining": "minerals"
   },
   "max_per_planet": 1,
-  "allow_demolition": false
+  "allow_demolition": false,
+  "save_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 }

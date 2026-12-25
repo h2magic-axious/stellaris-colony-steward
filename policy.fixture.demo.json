@@ -1,0 +1,19 @@
+{
+  "mode": "dry_run",
+  "save_sha256": "639d329940e0aba171fb477bcb5bd95c7e2e53d18733432762fcbf5cd0cd631a",
+  "managed_planet_ids": [
+    "7",
+    "261",
+    "3997",
+    "36",
+    "6267",
+    "6503"
+  ],
+  "goals": {
+    "col_mining": "minerals"
+  },
+  "planet_goals": {},
+  "reserve_minerals": 5000,
+  "max_per_planet": 1,
+  "allow_demolition": false
+}
